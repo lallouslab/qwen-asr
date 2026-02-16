@@ -58,20 +58,25 @@ target_link_libraries(qwen_asr PRIVATE qwen_asr_lib)
 set(_all_targets qwen_asr_lib qwen_asr)
 
 foreach(_tgt IN LISTS _all_targets)
-    # Warnings (all build types)
-    target_compile_options(${_tgt} PRIVATE -Wall -Wextra)
+    # Warnings
+    target_compile_options(${_tgt} PRIVATE
+        $<$<C_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra>
+        $<$<C_COMPILER_ID:MSVC>:/W3>
+    )
 
     # Release flags — match Makefile: -O3 -march=native -ffast-math
     if(NOT CMAKE_CROSSCOMPILING)
         target_compile_options(${_tgt} PRIVATE
-            $<$<CONFIG:Release>:-O3 -march=native -ffast-math>
-            $<$<CONFIG:RelWithDebInfo>:-march=native -ffast-math>
+            $<$<AND:$<C_COMPILER_ID:GNU,Clang,AppleClang>,$<CONFIG:Release>>:-O3 -march=native -ffast-math>
+            $<$<AND:$<C_COMPILER_ID:GNU,Clang,AppleClang>,$<CONFIG:RelWithDebInfo>>:-march=native -ffast-math>
+            $<$<AND:$<C_COMPILER_ID:MSVC>,$<CONFIG:Release>>:/O2 /fp:fast>
         )
     endif()
 
     # Debug flags — match Makefile: -O0 -fsanitize=address -DDEBUG
     target_compile_options(${_tgt} PRIVATE
-        $<$<CONFIG:Debug>:-O0 -fsanitize=address>
+        $<$<AND:$<C_COMPILER_ID:GNU,Clang,AppleClang>,$<CONFIG:Debug>>:-O0 -fsanitize=address>
+        $<$<AND:$<C_COMPILER_ID:MSVC>,$<CONFIG:Debug>>:/Od /fsanitize=address>
     )
     target_compile_definitions(${_tgt} PRIVATE
         $<$<CONFIG:Debug>:DEBUG>
@@ -80,7 +85,7 @@ endforeach()
 
 # Debug linker flags (sanitizer must also be linked)
 target_link_options(qwen_asr PRIVATE
-    $<$<CONFIG:Debug>:-fsanitize=address>
+    $<$<AND:$<C_COMPILER_ID:GNU,Clang,AppleClang>,$<CONFIG:Debug>>:-fsanitize=address>
 )
 
 # ---------------------------------------------------------------------------

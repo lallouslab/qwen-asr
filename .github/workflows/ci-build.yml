@@ -33,15 +33,10 @@ jobs:
             os: macos-14
             blas: ON
 
-          # --- Windows (expected to fail — POSIX APIs) ---
+          # --- Windows (expected to fail at C level — POSIX APIs) ---
           - name: Windows x64 (MSVC)
             os: windows-latest
             blas: OFF
-
-          - name: Windows x64 (MinGW)
-            os: windows-latest
-            blas: OFF
-            cmake_extra: -G "MinGW Makefiles"
 
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
